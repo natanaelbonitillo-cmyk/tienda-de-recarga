@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RecargaYa – Robux, diamantes y más</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#101533;--surface:#1a2150;--line:#2d3680;--text:#f2f4ff;--muted:#a9b0e0;--accent:#ff5d73;--accent-ink:#2a0710;--price:#5fe3ff;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 "DM Sans",system-ui,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","DM Sans",system-ui,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+header{padding:44px 0 28px}
+header h1{font-size:clamp(2.2rem,6vw,3.8rem);font-weight:800;max-width:14ch}
+header p{color:var(--muted);max-width:52ch;margin:14px 0 0}
+.layout{display:grid;gap:24px;grid-template-columns:1fr;padding-bottom:48px}
+@media(min-width:880px){.layout{grid-template-columns:1.5fr 1fr;align-items:start}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{background:transparent;color:var(--text);border:2px solid var(--line);border-radius:12px;padding:10px 16px;font:700 15px "DM Sans",sans-serif;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.tab:focus-visible,.pack:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--price);outline-offset:2px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.pack{text-align:left;background:var(--surface);color:var(--text);border:2px solid var(--line);border-radius:16px;padding:16px;cursor:pointer;font:inherit}
+.pack[aria-pressed="true"]{border-color:var(--accent);background:#2a2260}
+.pack b{display:block;font:800 1.5rem "Bricolage Grotesque",sans-serif}
+.pack span{color:var(--muted);font-size:.85rem}
+.pack .p{display:block;color:var(--price);font-weight:700;font-size:1.15rem;margin-top:8px}
+.panel{background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:22px}
+.panel h2{font-size:1.4rem;margin-bottom:14px}
+label{display:block;font-weight:500;font-size:.9rem;margin:14px 0 6px}
+input{width:100%;background:var(--bg);color:var(--text);border:2px solid var(--line);border-radius:10px;padding:12px;font:inherit}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin:18px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
+.sum strong{font:800 1.9rem "Bricolage Grotesque",sans-serif;color:var(--price)}
+.buy{width:100%;margin-top:14px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:15px;font:800 1.05rem "DM Sans",sans-serif;cursor:pointer}
+.buy:disabled{opacity:.45;cursor:not-allowed}
+.msg{color:#ffb4bf;font-size:.9rem;min-height:1.3em;margin:10px 0 0}
+.note{color:var(--muted);font-size:.85rem;margin-top:14px}
+footer{border-top:1px solid var(--line);padding:22px 0 30px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Recarga tu juego en minutos</h1>
+<p>Elige tu paquete, escribe tu usuario o ID y paga con PayPal, tarjeta de crédito o débito. Tu pedido se entrega manualmente cuando se confirma el pago.</p>
+</header>
+
+<div class="layout">
+<main>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div class="grid" id="grid"></div>
+</main>
+
+<aside class="panel" aria-labelledby="ck">
+<h2 id="ck">Tu pedido</h2>
+<div id="chosen" style="color:var(--muted)">Elige un paquete para empezar.</div>
+<label for="player" id="plabel">Usuario o ID del jugador</label>
+<input id="player" autocomplete="off" placeholder="Ej: MiUsuario123">
+<label for="contact">WhatsApp o correo para avisarte</label>
+<input id="contact" autocomplete="email" placeholder="Ej: tucorreo@gmail.com">
+<div class="sum"><span>Total a pagar</span><strong id="total">$0.00</strong></div>
+<button class="buy" id="buy" disabled>Pagar con PayPal</button>
+<p class="msg" id="msg" role="alert"></p>
+<p class="note">Nunca te pediremos tu contraseña. En PayPal puedes pagar con tarjeta sin crear cuenta.</p>
+</aside>
+</div>
+</div>
+
+<footer><div class="wrap">Los precios incluyen el cargo por servicio. Los juegos y marcas mencionados pertenecen a sus dueños y esta tienda no está afiliada a ellos.</div></footer>
+
+<script>
+// ===== CONFIGURACIÓN =====
+var PAYPAL_EMAIL = "yemonramon@gmail.com";
+var MARKUP = 1.5;          // $1.00 de costo -> $1.50 al cliente
+var CURRENCY = "USD";
+var CATALOG = {
+  "Robux": {label:"Usuario de Roblox", unit:"Robux", packs:[[400,4.99],[800,9.99],[1700,19.99],[4500,49.99]]},
+  "Diamantes Free Fire": {label:"ID de jugador de Free Fire", unit:"diamantes", packs:[[100,0.99],[310,2.99],[520,4.99],[1060,9.99],[2180,19.99]]},
+  "V-Bucks Fortnite": {label:"Usuario de Epic Games", unit:"V-Bucks", packs:[[1000,8.99],[2800,22.99],[5000,36.99]]},
+  "Otros": {label:"Juego y usuario o ID", unit:"unidades", packs:[[1,5],[1,10],[1,20]], custom:true}
+};
+// ==========================
+var cat = "Robux", sel = null;
+var $ = function(id){return document.getElementById(id)};
+function price(base){return Math.round(base * MARKUP * 100) / 100}
+function money(n){return "$" + n.toFixed(2)}
+
+function renderTabs(){
+  var t = $("tabs"); t.innerHTML = "";
+  Object.keys(CATALOG).forEach(function(k){
+    var b = document.createElement("button");
+    b.className = "tab"; b.type = "button"; b.textContent = k;
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected", k === cat);
+    b.onclick = function(){cat = k; sel = null; renderAll()};
+    t.appendChild(b);
+  });
+}
+function renderGrid(){
+  var g = $("grid"); g.innerHTML = ""; var c = CATALOG[cat];
+  c.packs.forEach(function(p, i){
+    var b = document.createElement("button");
+    b.className = "pack"; b.type = "button";
+    b.setAttribute("aria-pressed", sel === i);
+    var name = c.custom ? "Recarga " + money(p[1]) : p[0].toLocaleString("es") + " " + c.unit;
+    b.innerHTML = "<b></b><span>" + (c.custom ? "Valor base" : c.unit) + "</span><span class='p'>" + money(price(p[1])) + "</span>";
+    b.querySelector("b").textContent = c.custom ? money(p[1]) : p[0].toLocaleString("es");
+    b.onclick = function(){sel = i; renderAll()};
+    g.appendChild(b);
+  });
+}
+function renderPanel(){
+  var c = CATALOG[cat];
+  $("plabel").textContent = c.label;
+  if(sel === null){
+    $("chosen").textContent = "Elige un paquete para empezar.";
+    $("total").textContent = "$0.00"; $("buy").disabled = true; return;
+  }
+  var p = c.packs[sel];
+  $("chosen").textContent = cat + (c.custom ? " – recarga de " + money(p[1]) : " – " + p[0].toLocaleString("es") + " " + c.unit);
+  $("total").textContent = money(price(p[1]));
+  $("buy").disabled = false;
+}
+function renderAll(){renderTabs(); renderGrid(); renderPanel(); $("msg").textContent = ""}
+
+$("buy").onclick = function(){
+  var player = $("player").value.trim(), contact = $("contact").value.trim();
+  if(sel === null){$("msg").textContent = "Elige un paquete."; return}
+  if(player.length < 3){$("msg").textContent = "Escribe tu usuario o ID de jugador."; return}
+  if(contact.length < 5){$("msg").textContent = "Escribe un WhatsApp o correo para avisarte."; return}
+  var c = CATALOG[cat], p = c.packs[sel];
+  var item = cat + (c.custom ? " " + money(p[1]) : " " + p[0] + " " + c.unit) + " | Jugador: " + player;
+  var f = document.createElement("form");
+  f.method = "POST"; f.action = "https://www.paypal.com/cgi-bin/webscr"; f.target = "_top";
+  var fields = {cmd:"_xclick", business:PAYPAL_EMAIL, item_name:item.slice(0,127), amount:price(p[1]).toFixed(2),
+    currency_code:CURRENCY, custom:("Contacto: " + contact).slice(0,255), no_shipping:"1", no_note:"1", charset:"utf-8"};
+  Object.keys(fields).forEach(function(k){
+    var i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = fields[k]; f.appendChild(i);
+  });
+  document.body.appendChild(f); f.submit();
+};
+renderAll();
+</script>
+</body>
+</html>
